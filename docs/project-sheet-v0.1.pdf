@@ -1,0 +1,843 @@
+MCCluster: Project Sheet, Architecture Build
+and Roadmap
+Working title: MCCluster · Version 0.1 draft · 13 November 2026 · Proposed license: AGPL3.0
+This document has three parts. Part A is the project sheet (what and why). Part B is the
+architecture build (how it works). Part C is the roadmap (in what order it gets built).
+Requirement IDs (F-, N-) are used throughout so every task can be traced to a
+requirement.
+Part A: Project Sheet
+A1. Vision
+An open-source platform that lets anyone run a fleet of Minecraft servers (Java and
+Bedrock) on cheap, mismatched home hardware, controlled from a web app, with no
+single point of failure and security as the first design rule. Every function is a role that any
+machine can take, so the same code runs on one old laptop or on a multi-device cluster.
+A2. Goals
+ID Goal Measured by
+G1 Create a server fully automatically from
+the web UI
+A user goes from login to a joinable
+server in under 3 minutes (cached
+version)
+G2 Survive the loss of any single machine Failure drills in Part C, phase 8, pass for
+every role
+G3 Save resources Idle servers stop after 30 min and wake
+on join in under 60 s (vanilla)
+G4 Be secure by default No management port reachable from the
+internet; external security review passes
+G5 Be extensible A new game is added with one blueprint
+file and zero core code changes
+MCCluster: Project Sheet, Architecture Build and Roadmap
+Page 1 of 26
+
+A3. Non-goals (version 1)
+No hosting for third parties as a commercial service, no billing.
+No live migration of a running server (not possible for Minecraft). Compute failover
+means restore from backup.
+No own DDoS mitigation beyond rate limiting. A home uplink cannot absorb a
+volumetric attack. An optional VPS edge is the answer.
+No native Android app at first. Alerts use ntfy and web push.
+No redistribution of server jars or modpacks.
+A4. Priorities and the conflict rule
+1. Security 2. Sturdiness 3. Feature proof (dynamic) 4. User friendliness.
+Rule: when two priorities collide, the higher one wins, and the decision is written into the
+decision log (A14). Example: a one-click setup that opens a management port is rejected.
+The accepted alternative is a one-line join command with a one-time token.
+A5. Specification corrections
+These points from the original feature list cannot work as written, so the design changes
+them:
+Bedrock modloaders: Forge, NeoForge and Fabric are Java only. Bedrock gets Vanilla
+BDS, addons (behavior and resource packs), and optional alternative software
+(PocketMine-MP, Nukkit). Crossplay is a Java server with Geyser and Floodgate.
+Bedrock RCON: Bedrock has no RCON. Commands go through the container console,
+and player counts through a RakNet ping.
+Load balancing: becomes scheduling and placement, because one server is one
+stateful process.
+ID Goal Measured by
+G6 Be easy to self-host Standard install takes under 30 min
+following the docs only
+G7 Be a healthy open-source project Docs, CI, signed releases, SECURITY.md,
+contribution guide
+MCCluster: Project Sheet, Architecture Build and Roadmap
+Page 2 of 26
+
+Every version incl. snapshots: supported through Mojang's version manifest. Old
+versions with known vulnerabilities (Log4Shell) get automatic mitigation plus a UI
+warning.
+CurseForge: requires an API key per instance, so it is a config option.
+EULA: accepted by the user in the UI, recorded in the audit log.
+A6. Functional requirements
+ID Requirement Phase
+F-01 Create Java Vanilla servers, any release or
+snapshot version
+1
+F-02 Create Java servers with Forge, NeoForge or Fabric 3
+F-03 Modpack upload (.zip) via resumable self-hosted
+transfer
+3
+F-04 Modpack download from CurseForge, Modrinth,
+FTB
+3
+F-05 Create Bedrock Vanilla servers, any version 7
+F-06 Bedrock addons and alternative server software 7
+F-07 Start and stop from UI 1
+F-08 Idle stop after 30 min (configurable) with no
+players
+5
+F-09 Automatic start when a player connects (port
+listener)
+5
+F-10 Live status per server and per node (RAM, CPU,
+disk, uptime, players)
+1
+F-11 Admin access to server files (file manager and
+SFTP)
+3
+F-12 Server icon upload (.png, .jpeg, .webp) or via link,
+auto-converted
+3
+F-13 Manual backup with direct download 3
+MCCluster: Project Sheet, Architecture Build and Roadmap
+Page 3 of 26
+
+A7. Non-functional requirements
+ID Requirement Phase
+F-14 In-game commands via RCON for Moderators and
+Admins
+5
+F-15 Scheduled and pre-change automatic backups 3
+F-16 Roles per server: User, Moderator, Admin 1
+ID Requirement
+N-01 Control plane outage must not interrupt gameplay,
+wake-on-join or idle shutdown
+N-02 Agent runs on 4 GB RAM minimum and the control
+role runs on 1 GB RAM or less
+N-03 All inter-node traffic is encrypted (WireGuard plus
+mTLS)
+N-04 No secret is stored in plaintext in the database,
+logs or images
+N-05 Every state-changing action is audit logged with
+user, time, source IP
+N-06 Everything is configurable by file or environment,
+nothing hardcoded
+N-07 Every release is reproducible and signed
+N-08 Backups are encrypted client-side and verified by
+periodic test restores
+N-09 Web app works on mobile and meets WCAG 2.1 AA
+for core flows
+N-10 All user-facing text is translatable (i18n from day
+one)
+MCCluster: Project Sheet, Architecture Build and Roadmap
+Page 4 of 26
+
+A8. Roles and reference hardware
+Profiles: all-in-one (every role on one machine), standard (above), HA (two or more
+machines per critical role, including community-hosted listeners).
+A9. Permission matrix
+Role Function Reference device
+agent Runs game containers, stats, watchdog, local idle
+logic
+Terra (32 GB DDR5 laptop)
+control Web UI, API, auth, scheduler, database Laptop (8 GB DDR3)
+edge Public ingress, wake-on-join proxy, rate limiting Raspberry Pi (SSD)
+store Encrypted backups, uploads, modpack cache Old PC as NAS
+witness Vote-only member for quorum Raspberry Pi (next to
+edge)
+Action User Moderator Admin Cluster
+owner
+View server status and players yes yes yes yes
+Start and stop if
+granted
+yes yes yes
+In-game commands (RCON) no yes
+(allowlist)
+yes yes
+Download backup if
+granted
+if granted yes yes
+Edit config, files, icon no no yes yes
+Create and delete servers no no yes yes
+Manage nodes, roles, users, cluster
+settings
+no no no yes
+MCCluster: Project Sheet, Architecture Build and Roadmap
+Page 5 of 26
+
+A10. Legal and compliance
+Server jars are downloaded at runtime from the official source. They are never
+bundled.
+The EULA checkbox is mandatory and logged.
+Mod and modpack licenses are the authors' responsibility. The platform links to the
+source and never re-hosts.
+Personal data stays minimal: username, email (optional), IP in audit logs with a
+configurable retention period (GDPR-friendly default 90 days).
+Project license AGPL-3.0 prevents closed hosted forks. Alternative: Apache-2.0 for
+maximum adoption. Decision recorded in A14.
+A11. Documentation plan
+Document Audience Content
+README Everyone What it is, screenshot, 5-minute
+quick start
+Install guides Self-hosters all-in-one, standard, HA, VPS
+edge, per-OS notes
+Admin manual Cluster owners Roles, enrollment, backups,
+restores, upgrades, failure drills
+User manual Players and
+moderators
+Creating servers, backups,
+commands
+Architecture (this Part B, kept
+current)
+Contributors Design and protocols
+Blueprint SDK Community
+authors
+Schema reference, examples,
+testing a blueprint
+API reference Integrators OpenAPI generated from code
+Runbooks Operators One page per alert: what it
+means, how to fix
+SECURITY.md Researchers Reporting, supported versions,
+disclosure policy
+MCCluster: Project Sheet, Architecture Build and Roadmap
+Page 6 of 26
+
+Rule: a feature is not done until its docs and runbook exist.
+A12. Repository layout and conventions
+/cmd/mcctl single binary: control, agent, edge, store, witness
+/internal/... role code (agent, control, edge, store, scheduler,
+blueprint)
+/blueprints official blueprints (java-vanilla, java-fabric,
+bedrock-vanilla ...)
+/web frontend
+/deploy compose files, systemd units, ansible, VPS edge
+template
+/docs all documentation (rendered as a site)
+/tests unit, integration, chaos, e2e
+Conventions: trunk-based development, protected main, signed commits, conventional
+commit messages, semantic versioning, two reviewers for anything touching auth, crypto,
+or the edge.
+A13. Risk register
+Document Audience Content
+CONTRIBUTING and
+CODE_OF_CONDUCT
+Contributors Workflow, style, review rules
+CHANGELOG Everyone Per release, keep-a-changelog
+format
+Risk Impact Mitigation
+Old hardware fails (DDR3
+laptop, old PC disks)
+Data or service loss Redundancy per role, ZFS or
+Btrfs with scrubs, SMART
+alerts, offsite encrypted
+backup copy
+Home uplink saturated by
+attack
+Outage Hidden origin, rate limits,
+optional VPS edge
+Split brain during failover Duplicate edges or
+double-started server
+Raft quorum with witness,
+server start lease (B14)
+MCCluster: Project Sheet, Architecture Build and Roadmap
+Page 7 of 26
+
+A14. Decision log (initial)
+Risk Impact Mitigation
+Malicious modpack or upload Host compromise Rootless sandboxed
+containers, hash checks, zipslip and bomb guards
+Upstream API changes
+(Mojang, CurseForge,
+Modrinth, FTB)
+Broken creation Provider adapters behind an
+interface, contract tests in CI,
+cached manifests
+Scope creep Never ships Phase gates in Part C, nongoals list
+Single maintainer Stalls Docs first, small modules,
+early community onboarding
+Security bug in own code Compromise Fuzzing, dependency
+scanning, external review
+before 1.0
+ID Decision Reason
+D-01 Single Go binary with roles Low RAM, easy install, one build artifact
+D02Containers via itzg images as the engine Already handles all loaders and
+providers
+D03WireGuard mesh plus mTLS Defense in depth, no exposed
+management ports
+D04rqlite (Raft SQLite) for HA database,
+SQLite for single-node
+Small footprint, built-in replication
+D05S3-compatible store interface (Garage or
+MinIO), restic or kopia fallback
+Replication and community-hosted
+replicas
+D06ntfy for alerts Open source, Android without Firebase
+D07Rule-based self-healing, not AI-based Predictable, auditable, easy to
+contribute rules
+MCCluster: Project Sheet, Architecture Build and Roadmap
+Page 8 of 26
+
+A15. Glossary
+Role: a function a machine performs. Node: a machine enrolled in the cluster. Blueprint:
+declarative manifest describing a game server type. Lease: a time-limited lock proving
+which node may run a server. Quorum: majority vote (2 of 3) required for a decision.
+Witness: a minimal node that only votes. Wake-on-join: starting a stopped server when a
+player connects.
+Part B: Architecture Build
+B1. Design principles
+1. Roles, not machines. Any role can be combined or split.
+2. Data plane outlives control plane. Players, wake-up, idle stop and crash recovery
+work without the control role.
+3. Least privilege. Each role has only the credentials its job needs.
+4. Deny by default. Nothing is exposed, every path is validated, every command is
+allowlisted.
+5. Declarative. The cluster and every server are described as data, and agents converge
+to that state.
+6. Boring technology. Proven building blocks, small custom code.
+B2. Topology
+Internet -> edge (Pi) + edge-standby (VRRP or DNS failover)
+| WireGuard mesh + mTLS
++-----------+-----------+------------------+
+agent (Terra) agent (more) control (Laptop) + control-2
+MC containers store (NAS) + store-2
+witness (Pi)
+ID Decision Reason
+D08AGPL-3.0 (to confirm before first release) Protects against closed forks
+MCCluster: Project Sheet, Architecture Build and Roadmap
+Page 9 of 26
+
+Only edge machines have forwarded ports. Players reach edge on game ports. Admins
+reach the web app through edge (HTTPS reverse proxy) or only over VPN, selectable per
+cluster.
+B3. Trust and enrollment
+The first control node creates an internal CA (root key offline-exportable,
+intermediate online).
+To add a machine: the owner creates a one-time token in the UI, then runs mcctl join --
+role agent --token TOKEN on the new machine. The token expires in 15 minutes and
+works once.
+The node generates its own key pair and sends a CSR. The control plane returns a
+certificate (30-day lifetime, auto-renewed). Private keys never leave their machine.
+WireGuard keys are exchanged during the same handshake. The control plane
+distributes the peer list.
+Revoking a node removes its WireGuard peer and certificate (short-lived certificates
+plus a revocation list on every role).
+Nodes connect outbound to control where possible, so agents need no inbound
+management port.
+B4. Components
+Agent
+Talks to Docker or Podman (rootless). The only component that touches the container
+socket.
+Reconciler loop: compares desired state (cached copy of server specs) with actual
+containers and fixes the difference.
+Collects stats from cgroups and container stats every 5 s. Players and TPS come from
+RCON or ping.
+Runs the watchdog (B13), local idle logic (B7), local backup scheduler (B9), and stream
+of events to control.
+Keeps a local cache of every server spec assigned to it, so it works with control down.
+Control
+REST and WebSocket API, web UI, auth and RBAC, scheduler, blueprint registry, audit
+log, alert router.
+MCCluster: Project Sheet, Architecture Build and Roadmap
+Page 10 of 26
+
+Stateless apart from the database, so any number of instances can run behind a VIP
+or DNS name.
+Never talks to the container socket. It only sends desired-state changes to agents.
+Edge
+Owns public ports. Java: one port 25565 with hostname routing, or one port per
+server. Bedrock: one UDP port per server.
+Holds a signed routing table (hostname or port -> agent address, wake endpoint).
+Cached on disk and refreshed from control.
+When a server is stopped, answers the status ping with a sleeping MOTD. On a login
+attempt, asks the owning agent to start it and holds or kicks the player with a clear
+message until ready.
+Rate limiting per source IP, handshake validation, connection caps, PROXY protocol to
+Java servers so real IPs reach bans and logs.
+Also reverse-proxies the web app with TLS (automatic certificates).
+Store
+S3-compatible API with authenticated writes. Holds encrypted backup archives,
+upload staging, modpack cache.
+Runs integrity jobs: checksum verification, scheduled test restores into a scratch
+container, SMART and scrub checks.
+Witness
+Tiny process that only participates in votes (database Raft, edge failover). Holds no
+data and no secrets.
+B5. Blueprint specification
+A blueprint is one YAML file. The UI form is generated from it, so no frontend change is
+needed for a new game.
+Field Meaning
+id, name, version Identity and schema version
+image Container image reference (pinned digest in
+official blueprints)
+ports Named ports with protocol and routing mode
+MCCluster: Project Sheet, Architecture Build and Roadmap
+Page 11 of 26
+
+Blueprints are validated against a JSON schema in CI. Community blueprints are installed
+from a git URL or file, shown with a warning that includes the image and every capability
+requested, and are disabled until an admin approves.
+B6. Server lifecycle (state machine)
+CREATING -> STOPPED -> STARTING -> RUNNING -> STOPPING -> STOPPED
+| |
+v v
+FAILED UNHEALTHY -> restart (backoff) -> RUNNING |
+CRASH_LOOP
+STOPPED -> RESTORING -> STOPPED (backup rollback)
+Every transition is an event with a timestamp and cause, shown in the UI timeline.
+CRASH_LOOP means the circuit breaker opened. It needs an admin or a successful selfheal rule to leave.
+Field Meaning
+env Environment variables, templated from form values
+form Typed inputs: text, number, select, version_picker,
+eula_checkbox, file_upload, url
+resources Minimum RAM and CPU, JVM flags template
+probes ready (log match or port), idle (rcon_list or
+raknet_ping), health
+stop_command Graceful stop instruction and timeout
+backup Paths, pre-commands, post-commands,
+consistency method
+console none, rcon, or stdin, plus the allowed command list
+per role
+validators Rules such as ram multiple of 256 MB, version
+exists in manifest
+MCCluster: Project Sheet, Architecture Build and Roadmap
+Page 12 of 26
+
+B7. Auto start and idle stop
+Idle: the agent checks the player count every 60 s (RCON list for Java, RakNet ping for
+Bedrock). After the idle timeout (default 30 min, per-server) it runs the stop
+sequence, snapshotting first if configured.
+Idle exceptions: no stop while a backup, restore or console session is active, or when
+the server is marked always-on.
+Wake: the edge asks the agent to start the server. Agent state STARTING is returned
+to the edge so it can show progress. Wake requests are rate limited and need the
+player's connection to look valid (completed handshake), to stop scanners from
+starting servers.
+Without control: this entire path runs between edge and agent using the cached
+routing table and cached specs.
+B8. Scheduler and placement
+1. Filter nodes: agent role, healthy, has the image or can pull it, free RAM above the
+request plus 1.5 GB OS reserve, port available.
+2. Score: free RAM first, then CPU load, then data locality (node that already holds the
+world or cache), then anti-affinity for servers marked critical.
+3. Reserve resources atomically in the database and send desired state to the agent.
+4. Never oversubscribe RAM. CPU may be shared, memory may not.
+The scheduler is also used for failover (B14). Moving a server deliberately is a stop, sync
+world to the new node, start sequence.
+B9. Backups and restores
+Consistency: Java runs save-off, save-all flush, archive, save-on. Bedrock runs save
+hold, save query, copy, save resume. Stopped servers are archived directly.
+Pipeline: archive, compress with zstd, encrypt client-side (age or XChaCha20), hash,
+upload to store, record the manifest. Encryption keys belong to the cluster and are
+never stored on store nodes.
+Types: manual (downloadable), scheduled (per server, default hourly with retention
+24 hourly, 7 daily, 4 weekly), pre-change (before version change, mod change,
+restore).
+MCCluster: Project Sheet, Architecture Build and Roadmap
+Page 13 of 26
+
+Download: the control plane requests a short-lived signed URL, store streams the
+archive, control decrypts it. Keys never reach the browser unless the owner enables
+direct export.
+Verification: weekly automatic test restore of the newest backup of each server to a
+scratch container, which must reach the ready probe. Failures raise an alert.
+Offsite: optional replication target for a second location, still encrypted.
+B10. Uploads, links and files
+Resumable upload (tus protocol) into a staging area on store. Checks: size limit,
+magic-byte type check, hash, extension allowlist (.zip for modpacks, .png .jpeg .webp
+for icons).
+Archive extraction: guard against zip-slip (path canonicalization), symlinks, zip
+bombs (ratio and total size limits), and device files. Extraction happens in a
+throwaway container with no network.
+Download by link: only http and https, blocked private, loopback and link-local ranges
+including after DNS resolution and every redirect (SSRF), redirect cap of 3, size and
+time caps, content sniffing.
+Icon pipeline: decode, strip metadata, resize and crop to 64x64 PNG for Java
+(Bedrock uses its own world icon format), re-encode so no original bytes pass
+through.
+File manager and SFTP: jailed to the server data directory, all paths canonicalized,
+symlinks never followed outside the jail, edits to critical files (jar, launcher config)
+require confirmation and create an automatic backup.
+B11. Console and RCON
+RCON passwords are generated at creation, encrypted at rest, and exist only
+between agent and the server. The browser never sees them.
+Commands travel browser, control, agent, server. Role-based allowlist (Moderators:
+kick, ban, whitelist, say, tp, gamemode. Admins: all except those marked dangerous
+such as stop and op, which need a confirmation).
+Every command and its output are audit logged. Output is size-limited and escaped.
+Bedrock uses the container stdin console with the same allowlist model.
+MCCluster: Project Sheet, Architecture Build and Roadmap
+Page 14 of 26
+
+B12. Security model
+Layer Controls
+Network WireGuard mesh, host firewalls deny by default,
+only edge exposed, separate Docker network per
+server
+Transport mTLS between roles, TLS 1.3 for users, HSTS
+Identity argon2id passwords, TOTP and passkeys, optional
+OIDC, session rotation, login rate limits, lockouts
+Authorization RBAC per server enforced in the API layer, deny by
+default, tested with an authorization matrix test
+suite
+Containers Rootless, cap_drop ALL, no-new-privileges, readonly root filesystem, seccomp default, memory,
+CPU and PID limits, no host mounts besides the
+data volume
+Secrets Encrypted at rest with a per-role key (not stored in
+the database), rotation supported, redacted from
+logs
+Supply chain Pinned image digests, hash verification of jars
+(Mojang SHA-1, Modrinth SHA-512, CurseForge
+hash), baseline hashes of jar and mods with alert
+on change, signed releases, SBOM, dependency
+scanning in CI
+Web CSP, CSRF protection, strict input validation,
+output encoding, upload rules from B10
+DDoS Per-IP connection limits via nftables and
+conntrack, handshake validation, hidden origin IP,
+optional VPS edge
+Auditing Append-only audit log, replicated to store, tamperevident (hash chain)
+MCCluster: Project Sheet, Architecture Build and Roadmap
+Page 15 of 26
+
+Old vulnerable versions: for Minecraft versions affected by Log4Shell the platform applies
+the official JVM mitigation flags or patched logging configuration and shows a warning
+banner.
+B13. Health checks and self-healing
+Memory leak checker: samples RSS and JVM heap (via GC logs or JMX) every
+minute, fits a trend over 30 minutes. Sustained growth past a threshold triggers a
+warning, then a scheduled restart at the next idle moment or a configured quiet
+window.
+Loop handler: restart with exponential backoff (10 s, 30 s, 2 min, 10 min). Circuit
+breaker opens after 5 crashes in 30 minutes, then stops restarting and alerts.
+Hang detection: process alive but no RCON response or tick progress for 2 minutes
+triggers a thread dump, then a restart.
+Self-healing rules (pluggable, YAML plus small matchers over logs and crash reports):
+out of memory (suggest raising heap or restart), port in use, missing mod dependency
+(disable the offending mod, notify), corrupt chunk or level.dat (restore from last
+known-good backup), disk full (clean old logs, alert), failed upgrade (roll back to the
+pre-change backup).
+Escalation ladder: restart, then restart with safe config, then rollback to last good
+backup, then CRASH_LOOP plus alert. Every step is logged with the matching rule.
+B14. Failover per role
+Role Mechanism Detection and
+promotion
+Known limits
+edge VRRP virtual IP on same
+LAN, or DNS failover
+across networks
+Watchers probe the
+primary every 2 s.
+Promotion needs
+majority (2 of 3
+including witness)
+DNS failover is TTL plus
+detection time. Open
+connections drop.
+Bedrock has no clientside fallback
+control 2 or more instances
+behind VIP or DNS
+Health endpoint, edge
+or VIP removes dead
+instances
+Dashboard unavailable
+during switchover only,
+gameplay unaffected
+MCCluster: Project Sheet, Architecture Build and Roadmap
+Page 16 of 26
+
+Start lease: before any agent starts a server it must hold a lease for that server (database,
+TTL 60 s, renewed while running). If an agent loses contact it keeps running its current
+servers until the lease expires and then stops them gracefully. This prevents two agents
+from running the same world after failover. Without control, agents use the last granted
+lease and extend it locally for up to a configurable grace period (default 10 min).
+Community listeners: a listener is a minimal forwarder (TCP and UDP) that joins over
+WireGuard with a restricted ACL (game ports only), holds no secrets, and can be
+promoted only through the quorum procedure.
+B15. Observability and alerts
+Metrics per node and per server (RAM, CPU, disk, network, uptime, players, TPS) kept
+in an embedded time-series store (30 days default) and exportable to Prometheus.
+Alert classes: info, warning, critical. Delivery through ntfy (Android push), optional
+Discord, Telegram, email webhooks, and web push in the app. Quiet hours and deduplication.
+Mandatory alerts: node down, role failover, crash loop, backup failed, test restore
+failed, disk SMART warning, certificate expiring, hash mismatch, repeated login
+failures, edge under attack (rate limit threshold).
+Structured JSON logs everywhere, shipped to store, searchable in the UI for admins.
+Role Mechanism Detection and
+promotion
+Known limits
+database rqlite Raft cluster, 3
+voters (2 machines plus
+witness)
+Raft leader election Writes pause if quorum
+is lost, reads from cache
+continue
+store Garage replicas on 2 or
+more machines, or restic
+to multiple targets
+Client writes to quorum,
+reads from any replica
+Backup window during a
+total store outage is
+skipped and alerted
+agent Backup restore on
+another agent
+Control declares a node
+dead after 3 missed
+heartbeats and a failed
+edge probe
+Progress since last
+backup is lost, so backup
+frequency is the
+recovery point
+MCCluster: Project Sheet, Architecture Build and Roadmap
+Page 17 of 26
+
+B16. Data model(core entities)
+B17. API outline
+REST over HTTPS with OpenAPI 3.1, WebSocket for live status and console. Versioned at
+/api/v1. Resources: servers (CRUD, start, stop, restart, backups, files, icon, console),
+nodes, users, memberships, blueprints, uploads (tus), alerts, audit, cluster settings. All
+endpoints enforce RBAC server-side, and idempotency keys are accepted on mutating
+calls.
+B18. Configuration
+One cluster.yaml describes profile, nodes, roles, failover policy, and integrations (DNS
+provider, CurseForge key, ntfy URL). Secrets come from environment or a secrets file with
+0600 permissions, never from cluster.yaml. The setup wizard on first run writes the file.
+The same schema validates both.
+Entity Key fields
+node id, name, roles, address, cert fingerprint, capacity,
+status, last_seen
+server id, name, blueprint_id, params, owner_node,
+desired_state, ram, backup_policy, idle_timeout
+lease server_id, node_id, expires_at
+user id, name, email, auth methods, status
+membership user_id, server_id, role
+backup id, server_id, type, size, hash, created_at,
+store_location, verified_at
+blueprint id, version, source, approved, schema hash
+event id, server_id or node_id, kind, detail, time
+audit id, actor, action, target, source_ip, time, prev_hash
+alert_rule, alert_log, secret_ref,
+upload
+supporting tables
+MCCluster: Project Sheet, Architecture Build and Roadmap
+Page 18 of 26
+
+B19. Technology stack
+Area Choice Alternative
+Core and agent Go Rust
+Frontend SvelteKit React
+Database rqlite (HA), SQLite WAL (single) Postgres
+Object store Garage MinIO, restic repo
+Containers Docker or Podman, rootless none
+Edge proxy Custom Go forwarder based on lazymc and
+Infrared ideas, HAProxy for web
+Velocity for Java
+Failover keepalived (VRRP) plus DNS API driver none
+Alerts ntfy Gotify
+CI GitHub Actions or Forgejo Actions any
+MCCluster: Project Sheet, Architecture Build and Roadmap
+Page 19 of 26
+
+B20. Failure matrix
+Part C: Roadmap
+Estimates assume one developer at roughly 10 to 15 hours per week. Divide by team size
+for larger groups. Every phase ends with a gate: all exit criteria pass, docs are written, and
+CI is green. A phase does not start until the previous gate passes, except documentation
+work.
+Phase 0: Foundation (3 to 4 weeks)
+Choose the final name, license, and repository host.
+Set up repo layout (A12), CI (build, lint, test, SAST, dependency scan), signed commits,
+issue and PR templates.
+Write CONTRIBUTING, SECURITY.md, CODE_OF_CONDUCT, and a threat model
+document (assets, actors, attack paths).
+Prototype the riskiest unknowns as throwaway spikes: itzg container lifecycle from
+Go, Mojang manifest parsing, lazymc-style wake proxy.
+Exit: repo and CI live, threat model reviewed, spikes proven or the design adjusted.
+Failure Players Admin Data
+Control
+(laptop)
+down
+Unaffected Dashboard down until
+second control or recovery
+Safe
+Terra down Servers on Terra down until
+restored elsewhere
+Alert and restore prompt
+or auto restore
+Loss since last
+backup
+Edge down Join fails until standby
+promotes (seconds to TTL)
+Unaffected Safe
+Store down Unaffected Backups queue and alert Safe if replica
+exists
+Witness
+down
+Unaffected Warning, no further failure
+tolerated
+Safe
+Two roles lost
+at once
+Depends, see HA profile Degraded Offsite backup
+protects
+MCCluster: Project Sheet, Architecture Build and Roadmap
+Page 20 of 26
+
+Phase 1: MVP, one node (5 to 6 weeks)
+Role framework in the single binary (all-in-one profile first).
+Auth (argon2id, sessions, TOTP), RBAC roles from A9, audit log, SQLite.
+Blueprint engine v1 and the java-vanilla blueprint with the full version manifest
+(releases, snapshots).
+Server create, start, stop, delete. EULA flow. Live status page (RAM, CPU, disk,
+uptime, players).
+Web UI shell with i18n, mobile layout, and accessibility baseline.
+Docker compose install and the first-run wizard.
+Exit: F-01, F-07, F-10, F-16. A new user installs and has a joinable vanilla server in under 10
+minutes. Authorization matrix tests pass.
+Phase 2: Multi-node and enrollment(4 to 5 weeks)
+Internal CA, join tokens, certificate issuance and renewal, WireGuard mesh
+automation.
+Agent split from control. Reconciler with local desired-state cache.
+Scheduler v1 (filter, score, reserve). Node status page. Node revoke.
+Run the reference hardware: Terra as agent, laptop as control.
+Exit: control restarts without touching running servers. Revoked nodes are cut off within
+1 minute. Servers are placed on the correct node by free RAM.
+Phase 3: Modloaders, modpacks, files, backups (7 to 9 weeks)
+Blueprints for Forge, NeoForge, Fabric. Provider adapters for CurseForge, Modrinth,
+FTB with contract tests and caching.
+Resumable upload (tus) with the checks from B10. Modpack .zip install.
+Store role v1 (single replica): encrypted backups, manual and scheduled, signed
+download, retention.
+File manager and SFTP with jail. Icon pipeline from upload and link.
+Hash checker and baseline jar and mod hashes.
+Exit: F-02, F-03, F-04, F-11, F-12, F-13, F-15. Fuzz tests on upload and archive code run clean.
+A backup restores to a new server successfully.
+MCCluster: Project Sheet, Architecture Build and Roadmap
+Page 21 of 26
+
+Phase 4: Edge role (3 to 4 weeks)
+Edge proxy with routing table and hostname routing for Java, UDP forwarding for
+Bedrock ports.
+Rate limiting, handshake validation, PROXY protocol, HTTPS reverse proxy for the web
+app with automatic certificates.
+Deploy to the Raspberry Pi on SSD. Remove all other port forwards.
+Exit: only the edge is reachable from outside (verified by external port scan). Real client
+IPs appear in server logs.
+Phase 5: Auto start and stop, console (4 weeks)
+Idle detection and stop sequence. Wake-on-join with sleeping MOTD and progress.
+Routing cache so the whole path works without control.
+RCON proxy with role allowlists, console UI, audit logging of commands.
+Exit: F-08, F-09, F-14. With control powered off, a server still wakes, idles, and sleeps as
+configured. Wake time is under 60 s for vanilla.
+Phase 6: Health, self-healing, alerts (4 to 5 weeks)
+Watchdog with leak checker, loop handler, circuit breaker, hang detection.
+Rule engine and the initial rule pack from B13. Escalation ladder with rollback.
+Alerting through ntfy, webhooks, web push. Runbooks for every alert.
+Weekly automatic test restores.
+Exit: chaos tests (kill -9, fill disk, corrupt level.dat, memory hog mod) recover as designed.
+Every alert has a runbook.
+Phase 7: Bedrock (4 to 5 weeks)
+Bedrock vanilla blueprint with version support, RakNet probe, stdin console, backup
+procedure.
+Addons (behavior and resource packs) upload. Alternative software blueprints
+(PocketMine-MP, Nukkit) and a Geyser plus Floodgate crossplay template.
+Documentation of what Bedrock cannot do (no Forge-style mods, no RCON).
+Exit: F-05, F-06. Idle stop and wake work with Bedrock clients, including the client retry
+behavior.
+MCCluster: Project Sheet, Architecture Build and Roadmap
+Page 22 of 26
+
+Phase 8: High availability (6 to 8 weeks)
+Witness role and quorum library. rqlite cluster with 3 voters.
+Edge failover through VRRP and through DNS drivers (Cloudflare, RFC2136).
+Community listener package and ACL template.
+Control multi-instance. Store replication (Garage). Agent failure restore and start
+leases.
+Written and rehearsed failure drills for every row of B20.
+Exit: each drill passes: unplug each machine in turn, and players, admins, and data behave
+as the failure matrix states. Failover timings are published in the docs.
+Phase 9: Hardening, docs, and 1.0 (6 to 8 weeks)
+External security review or at least a structured peer review plus a penetration test
+on the standard and HA profiles.
+Load tests (many idle servers, many simultaneous wakes). Performance budgets from
+N-02 verified on the DDR3 laptop.
+Complete documentation set from A11, a docs website, install videos or screenshots.
+Reproducible builds, signed releases, SBOM, upgrade and rollback procedure tested
+across two versions.
+Public beta with early adopters, issues triaged, then 1.0.
+Exit: all gates passed, no open critical or high security findings, 1.0 tagged and signed.
+Timeline summary
+Phase Weeks Cumulative
+(approx.)
+Milestone
+0 Foundation 3 to 4 4 Repo and threat model
+1 MVP 5 to 6 10 Alpha: single-node vanilla
+2 Multi-node 4 to 5 15 Alpha 2: Terra plus laptop
+3 Mods, files, backups 7 to 9 24 Beta 1: feature complete for
+Java
+4 Edge 3 to 4 28 Public ingress
+MCCluster: Project Sheet, Architecture Build and Roadmap
+Page 23 of 26
+
+Roughly 13 to 14 months for one part-time developer. Phases 7 (Bedrock) and 8 (HA) can
+run in parallel with a second contributor. If a hard deadline matters, cut Bedrock to a post1.0 phase first, since the Java feature set and the HA design deliver the core value.
+Phase Weeks Cumulative
+(approx.)
+Milestone
+5 Auto start and
+console
+4 32 Beta 2: resource saving
+6 Health and alerts 4 to 5 37 Beta 3: self-healing
+7 Bedrock 4 to 5 42 Bedrock support
+8 HA 6 to 8 50 Release candidate
+9 Hardening and 1.0 6 to 8 58 1.0
+MCCluster: Project Sheet, Architecture Build and Roadmap
+Page 24 of 26
+
+Testing strategy
+Release process
+1. Release branch cut from main, feature freeze, changelog assembled.
+2. CI builds reproducible binaries and images, generates the SBOM, signs artifacts.
+3. Upgrade test from the previous two versions, rollback test.
+4. Tag and publish. Announce with upgrade notes and any breaking changes.
+5. Security fixes follow the SECURITY.md process: private fix, coordinated disclosure,
+patch release, advisory.
+Versioning is semantic. Blueprint schema and cluster.yaml schema carry their own
+versions, and upgrades migrate them automatically with a backup first.
+Immediate next steps (first two weeks)
+1. Decide the project name, license (AGPL-3.0 orApache-2.0), and repository host.
+Level What When
+Unit Blueprint validation, scheduler, RBAC
+matrix, path jail, SSRF filter
+Every commit
+Contract Mojang, CurseForge, Modrinth, FTB
+adapters against recorded and live
+responses
+Nightly
+Integration Full cluster in containers (virtual nodes) Every PR
+Fuzzing Upload, archive extraction, API inputs,
+proxy handshakes
+Continuous or nightly
+Chaos Kill processes, cut network, fill disks, skew
+clocks
+Per phase gate and before
+releases
+End to end Browser tests of create, start, backup,
+restore
+Every PR
+Security SAST, dependency and container
+scanning, secret scanning
+Every commit
+Hardware
+drills
+Real power-off of each machine Phase 8 and before 1.0
+MCCluster: Project Sheet, Architecture Build and Roadmap
+Page 25 of 26
+
+2. Create the repository with the A12 layout, CI skeleton, and the documents from the
+Phase 0 list.
+3. Write the threat model and review it against Part B.
+4. Build the three spikes and record what they teach.
+5. Order the Raspberry Pi and an SSD, and check the old PC for NAS suitability (SATA
+ports, disks, SMART status).
+6. Confirm the open decisions in A14 that are marked to confirm.
+MCCluster: Project Sheet, Architecture Build and Roadmap
+Page 26 of 26

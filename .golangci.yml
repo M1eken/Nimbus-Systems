@@ -1,0 +1,30 @@
+# golangci-lint v2 configuration.
+# Why: a linter catches whole classes of bugs before a human reviews the code.
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: standard        # errcheck, govet, ineffassign, staticcheck, unused
+  enable:
+    - gosec                # security-focused static analysis (SAST)
+    - bodyclose            # unclosed HTTP response bodies leak connections
+    - noctx                # HTTP requests without context cannot be cancelled
+    - errorlint            # correct error wrapping/comparison
+    - misspell
+    - unconvert
+    - revive
+  exclusions:
+    paths:
+      # Spikes are throwaway experiments (see spikes/README.md). They are still
+      # vetted and tested by CI, but not held to production lint standards.
+      - spikes
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  exclusions:
+    paths:
+      - spikes

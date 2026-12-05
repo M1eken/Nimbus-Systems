@@ -1,0 +1,20 @@
+# Build output
+/bin/
+/dist/
+*.test
+*.out
+coverage.*
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Local secrets and config: NEVER commit these (see SECURITY.md, requirement N-04)
+.env
+.env.*
+*.pem
+*.key
+cluster.local.yaml
+secrets/

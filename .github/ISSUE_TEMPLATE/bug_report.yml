@@ -1,0 +1,42 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug, triage]
+body:
+  - type: markdown
+    attributes:
+      value: "Security problem? Stop and read SECURITY.md instead. Do not post it here."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include what you expected instead.
+    validations: { required: true }
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. ...\n2. ...\n3. ..."
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `nimbusctl version`
+    validations: { required: true }
+  - type: dropdown
+    id: role
+    attributes:
+      label: Role involved
+      multiple: true
+      options: [control, agent, edge, store, witness, web UI, unsure]
+  - type: input
+    id: env
+    attributes:
+      label: OS and container engine
+      placeholder: "Fedora 41, Podman 5.x"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: "REDACT tokens, passwords and IP addresses you do not want public."
+      render: shell

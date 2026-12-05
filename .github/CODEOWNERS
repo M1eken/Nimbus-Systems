@@ -1,0 +1,10 @@
+# Automatically requests review from these owners (requirement: two reviewers
+# for auth, crypto and edge code, see project sheet A12).
+# With one maintainer this is a placeholder; it becomes enforceable the day a
+# second maintainer joins. Replace with a team handle later.
+*                       @M1eken
+/internal/auth/         @M1eken
+/internal/crypto/       @M1eken
+/internal/edge/         @M1eken
+/.github/               @M1eken
+/docs/threat-model.md   @M1eken
