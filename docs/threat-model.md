@@ -8,11 +8,6 @@
 | Owner | @M1eken |
 | Review | On every change to a trust boundary, new role, new input type, and at each phase gate |
 
-> **What is a threat model, and why now?** A threat model is a structured answer to four questions
-> (Shostack): *What are we building? What can go wrong? What are we going to do about it? Did we do a good job?*
-> Doing it **before** writing code is the cheapest moment to find design-level flaws: a flaw found in a
-> document costs minutes; found after release it costs a CVE. Industry references: OWASP Threat Modeling
-> Cookbook, Microsoft STRIDE, Shostack's *Threat Modeling: Designing for Security*.
 
 ## 1. System overview and trust boundaries
 

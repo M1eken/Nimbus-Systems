@@ -1,22 +1,20 @@
 # Phase 0 exit checklist
 
-Gate rule (Part C): all exit criteria pass, docs written, CI green. Tick each box with a link to evidence.
-
 ## Exit: repo and CI live
-- [ ] Repository public with README, LICENSE (GPLv3 text), CONTRIBUTING, SECURITY, CODE_OF_CONDUCT
-- [ ] Repo layout matches sheet A12 (`/cmd /internal /blueprints /web /deploy /docs /tests`)
-- [ ] CI green on `main`: build, vet, test (race), lint, govulncheck, gitleaks, CodeQL
-- [ ] Dependency review runs on PRs; Dependabot enabled
-- [ ] Branch ruleset on `main`: PR required, status checks required, **signed commits required**, no force-push, no deletion
-- [ ] All commits on `main` show "Verified"
-- [ ] Issue forms and PR template visible in GitHub UI
-- [ ] Private vulnerability reporting, secret scanning and push protection enabled
+- [X] Repository public with README, LICENSE (GPLv3 text), CONTRIBUTING, SECURITY, CODE_OF_CONDUCT
+- [X] Repo layout matches sheet A12 (`/cmd /internal /blueprints /web /deploy /docs /tests`)
+- [X] CI green on `main`: build, vet, test (race), lint, govulncheck, gitleaks, CodeQL
+- [X] Dependency review runs on PRs; Dependabot enabled
+- [X] Branch ruleset on `main`: PR required, status checks required, **signed commits required**, no force-push, no deletion
+- [X] All commits on `main` show "Verified"
+- [X] Issue forms and PR template visible in GitHub UI
+- [X] Private vulnerability reporting, secret scanning and push protection enabled
 
 ## Exit: threat model reviewed
 - [ ] Self-review after a one-week gap, changes committed
 - [ ] External reader feedback recorded
 - [ ] Every attack path has a mitigation reference or an accepted-risk note
-- [ ] Enforcement contact in CODE_OF_CONDUCT set
+- [X] Enforcement contact in CODE_OF_CONDUCT set
 
 ## Exit: spikes proven or design adjusted
 - [ ] Spike 01 findings table filled; container runs rootless on Podman; hardening question answered
