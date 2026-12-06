@@ -1,6 +1,6 @@
 # Spike 02: Mojang manifest parsing
 
-**Why:** requirement F-01 (every release *and snapshot*) depends on Mojang's
+Requirement F-01 (every release *and snapshot*) depends on Mojang's
 undocumented-but-stable version manifest. We must know its shape, size, edge
 cases (old versions without server jars) and how to verify downloads (N-07, B12).
 
@@ -25,9 +25,8 @@ go run ./spikes/02-mojang-manifest -id 1.16.5 -verify
 ## Findings (fill in)
 | Question | Result |
 |---|---|
-| 1 | |
+| 1 | java 8 (jre-legacy); server jar 37962360 bytes (37.96MB) <br> java 25 (java-runtime-epsilon); server jar 62294556 bytes |
 | 2 | |
-| 3 | |
-| 4 | |
+| 3 | Good enough |
+| 4 | jar hash verified |
 
-## Impact on the design
