@@ -5,11 +5,9 @@
 [![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 
 An open-source platform for running a fleet of Minecraft servers (Java and Bedrock)
-on cheap, mismatched home hardware, managed from a web app, with no single point
-of failure and security as the first design rule.
+on cheap, mismatched home hardware, managed from a web app.
 
-> **Status: Phase 0 (foundation).** Nothing here is usable yet. See the
-> [roadmap](docs/roadmap.md) and the [Phase 0 guide](docs/phase-0-guide.md).
+> **Status: Phase 0 (foundation).** Nothing here is usable yet.
 
 ## Design in one paragraph
 One Go binary, `nimbusctl`, implements five *roles*: **agent** (runs containers),
@@ -19,12 +17,11 @@ any role, so the same code runs on one laptop or a multi-device cluster. Only th
 edge is exposed to the internet; everything else talks over WireGuard + mTLS.
 
 ## Priorities
-1. Security 2. Sturdiness 3. Features 4. Ease of use. When they conflict, the higher one wins and the decision is recorded in [docs/adr](docs/adr).
+1. Security 2. Sturdiness 3. Features 4. Ease of use. When they conflict, the higher one wins.
 
 ## Documentation
 | Document | Purpose |
 |---|---|
-| [docs/phase-0-guide.md](docs/phase-0-guide.md) | Step-by-step setup, with the reasoning behind each step |
 | [docs/threat-model.md](docs/threat-model.md) | Assets, actors, attack paths |
 | [docs/adr/](docs/adr) | Architecture Decision Records |
 | [docs/phase-0-exit-checklist.md](docs/phase-0-exit-checklist.md) | Gate for leaving Phase 0 |
