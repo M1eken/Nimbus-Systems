@@ -1,10 +1,5 @@
 # Spike 01: itzg container lifecycle from Go
 
-**Why this spike exists:** the whole agent design (B4) rests on one assumption:
-a Go program can create, start, health-check, gracefully stop and remove an
-`itzg/minecraft-server` container through a container engine API, rootless.
-If that is hard or flaky, the architecture must change *now*, not in Phase 2.
-
 ## Questions
 1. Does the Docker-compatible API on **rootless Podman** (Fedora default) behave the same as Docker for create/start/stop/remove?
 2. Can readiness be detected reliably (image HEALTHCHECK vs. TCP dial)? How long does it take (feeds goal G1/G3)?
@@ -23,10 +18,8 @@ Then join with a Minecraft client at `127.0.0.1:25570` while it holds.
 ## Findings (fill in, this is the deliverable)
 | Question | Result | Evidence (timings, logs) |
 |---|---|---|
-| 1 | | |
+| 1 | 2026/12/06 01:26:57 pull     ok in 1.343s<br>2026/12/06 01:26:57 create   ok in 23ms<br>2026/12/06 01:26:57 start    ok in 81ms<br>2026/12/06 01:26:57 ready    ok in 2ms |Log |
 | 2 | | |
-| 3 | | |
+| 3 |2026/12/06 01:27:33 stop     ok in 6.196s (graceful) | Log |
 | 4 | | |
 
-## Impact on the design
-<!-- Which parts of B4/B6/B12 change? Open an ADR if a decision changes. -->

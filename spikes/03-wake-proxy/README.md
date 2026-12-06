@@ -28,8 +28,8 @@ Frame-size caps, 10 s handshake deadline (slowloris), connection cap, wake only 
 | Question | Result |
 |---|---|
 | 1 | |
-| 2 | |
-| 3 | |
+| 2 | Yes |
+| 3 | ~30sek. |
 | 4 | |
 
 ## Impact on the design
