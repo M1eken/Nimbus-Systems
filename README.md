@@ -9,15 +9,22 @@ on cheap, mismatched home hardware, managed from a web app.
 
 > **Status: Phase 0 (foundation).** Nothing here is usable yet.
 
-## Design in one paragraph
-One Go binary, `nimbusctl`, implements five *roles*: **agent** (runs containers),
-**control** (web UI, API, scheduler), **edge** (public ingress, wake-on-join),
-**store** (encrypted backups) and **witness** (quorum vote). Any machine can take
-any role, so the same code runs on one laptop or a multi-device cluster. Only the
+## Design Idea
+One Go binary, `nimbusctl`, implements five *roles*:
+1. **agent** (runs containers)
+2. **control** (web UI, API, scheduler)
+3. **edge** (public ingress, wake-on-join)
+4. **store** (encrypted backups)
+5. **witness** (quorum vote).
+Any machine can take any role, so the same code runs on one laptop or a multi-device cluster. Only the
 edge is exposed to the internet; everything else talks over WireGuard + mTLS.
 
 ## Priorities
-1. Security 2. Sturdiness 3. Features 4. Ease of use. When they conflict, the higher one wins.
+1. Security
+2. Sturdiness
+3. Features
+4. Ease of use.
+> When they conflict, the higher one wins.
 
 ## Documentation
 | Document | Purpose |
@@ -27,12 +34,6 @@ edge is exposed to the internet; everything else talks over WireGuard + mTLS.
 | [docs/phase-0-exit-checklist.md](docs/phase-0-exit-checklist.md) | Gate for leaving Phase 0 |
 | [spikes/](spikes) | Throwaway experiments retiring technical risk |
 | [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Project rules |
-
-## Development
-```bash
-make help     # list targets
-make check    # format, lint, test, vulnerability scan, build
-```
 
 ## License
 GPL-3.0-or-later. See [LICENSE](LICENSE) and [ADR-0002](docs/adr/0002-license.md).
